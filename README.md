@@ -59,7 +59,7 @@ For mod settings, controls and help with the mod itself, see [CircuitLord's Disc
 
 ## Additional Linux setup notes
 
-This fork builds on [a-Digi-a's Linux installer](https://github.com/a-Digi-a/tf2vr-linux). See also the [Titanfall 2 VR on Linux | Arch, SteamVR & Steam Frame Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3820598621). The guide describes an earlier tested setup; use the installation instructions above for the current installer.
+Originally developed by Monkellie, the Linux installer and launcher are now independently maintained here. See also the [Titanfall 2 VR on Linux | Arch, SteamVR & Steam Frame Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3820598621). The guide describes an earlier tested setup; use the installation instructions above for the current installer.
 
 ### Wayland and Gamescope
 
@@ -280,8 +280,8 @@ Nothing on its own. When the game quits with an error, `crash_monitor.exe` tries
 
 ## Credits
 
-- **[a-Digi-a](https://github.com/a-Digi-a/tf2vr-linux)** for keeping the Linux installer project alive, maintaining compatibility and improving the documentation.
-- **Monkellie** for earlier Linux launcher work.
+- **Monkellie** for developing the original Linux installer and launcher.
+- **[a-Digi-a](https://github.com/a-Digi-a/tf2vr-linux)** for keeping the project publicly available after Monkellie's repository closed.
 - **[CircuitLord](https://github.com/CircuitLord/CircuitLordVRModInstaller)** for the Titanfall 2 VR mod and its installer (MIT). Everything here follows that installer.
 - **[polar421](https://github.com/polar421/Titanfall-2-VR-linux-fix)** for getting the mod running on Proton first, and for finding the cause of the old audio crash and the `mmdevapi.dll` fix.
 - **[Northstar](https://github.com/R2Northstar/Northstar)**, the mod loader the VR mod runs on.
