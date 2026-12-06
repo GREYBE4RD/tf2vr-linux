@@ -22,7 +22,7 @@ Play [CircuitLord's Titanfall 2 VR mod](https://github.com/CircuitLord/CircuitLo
 1. **Start Titanfall 2 once from Steam, the normal way.** Sign in to the EA app, wait for the main menu, then quit.
 2. **Run the installer:**
    ```sh
-   git clone https://github.com/a-Digi-a/tf2vr-linux.git
+   git clone https://github.com/GREYBE4RD/tf2vr-linux.git
    cd tf2vr-linux
    ./install.sh
    ```
@@ -36,7 +36,7 @@ If you own Titanfall 2 on the EA app and run it with Proton through Faugus, Hero
 1. **In your launcher, install the EA app and sign in, then install Titanfall 2 with it** (on any drive, an SD card included) and start the game once the normal way. Then quit.
 2. **Run the installer:**
    ```sh
-   git clone https://github.com/a-Digi-a/tf2vr-linux.git
+   git clone https://github.com/GREYBE4RD/tf2vr-linux.git
    cd tf2vr-linux
    ./install.sh
    ```
@@ -54,6 +54,29 @@ Put your headset on, then run `tf2vr` in a terminal or pick **Titanfall 2 VR** i
 > Steam's **Play** button always starts the normal, flat game. VR only starts through `tf2vr` or the Titanfall 2 VR menu entry.
 
 For mod settings, controls and help with the mod itself, see [CircuitLord's Discord](https://discord.gg/MTKwud2cCP).
+
+## Additional Linux setup notes
+
+This fork builds on [a-Digi-a's Linux installer](https://github.com/a-Digi-a/tf2vr-linux). See also the [Titanfall 2 VR on Linux | Arch, SteamVR & Steam Frame Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3820598621). The guide describes an earlier tested setup; use the installation instructions above for the current installer.
+
+### Wayland and Gamescope
+
+On an earlier version of the mod, an Arch Linux system with Sway, an AMD Radeon RX 9070 XT, two 1920 × 1080 monitors and SteamVR required Gamescope to avoid a startup crash associated with the OpenXR backbuffer size. Try the normal launcher first. If the same problem occurs, install Gamescope (on Arch: `sudo pacman -S --needed gamescope`) and try:
+
+```sh
+gamescope -w 2780 -h 2780 -W 1280 -H 720 -- tf2vr
+```
+
+The dimensions are from the tested configuration, not mandatory headset settings. This workaround has not been retested with the current installer.
+
+### Transfer an existing Windows VR campaign save
+
+With the game closed, back up the destination save before copying the Windows VR save.
+
+- Windows: `%LOCALAPPDATA%\Respawn\Titanfall2_VR\profile\savegames\savegame.sav`
+- Linux (Steam): `<Steam library>/steamapps/compatdata/1237970/pfx/drive_c/users/steamuser/AppData/Local/Respawn/Titanfall2_VR/profile/savegames/savegame.sav`
+
+Use the actual location of the game's Proton prefix if it is in a different Steam library. Keep the VR save separate from the normal campaign save.
 
 ## Update
 
@@ -114,7 +137,7 @@ Run `./install.sh --uninstall`. Your VR campaign saves are kept. It also deletes
 | `Proton's Wine can't run directly on this system` | You're on an ARM device. ([see here](#can-i-play-on-a-steam-frame-or-other-arm-device)) |
 | `install.sh`: `glibc … is too old` | Your distro release is too old for the current Proton. Upgrade to one with glibc 2.38 or newer. ([which ones](#which-headsets-and-distros-work)) |
 
-**Still stuck?** [Open an issue](https://github.com/a-Digi-a/tf2vr-linux/issues) with these files. Collect them after the game has closed, or they'll be cut off:
+**Still stuck?** [Open an issue](https://github.com/GREYBE4RD/tf2vr-linux/issues) with these files. Collect them after the game has closed, or they'll be cut off:
 - `~/.local/state/tf2vr/launch.log`, and `~/.local/state/tf2vr/ea-app.log` if VR didn't start (Proton's VR setup messages)
 - `Titanfall2/TF2VR/plugins/Titanfall2VR-data/engine.txt`
 - the newest `Titanfall2/TF2VR/logs/nslog*.txt`
@@ -220,7 +243,7 @@ Not on the headset itself. A standalone Steam Frame is an ARM device, so it runs
 - **From an x86_64 Linux PC:** follow [Install](#install) on the PC and make SteamVR the active OpenXR runtime. Connect the headset to the PC's SteamVR through Steam's PC VR streaming (on the Frame, with its wireless adapter). Then start SteamVR on the PC and run `tf2vr`.
 - **From a Windows PC:** you don't need these scripts. Use [CircuitLord's official installer](https://github.com/CircuitLord/CircuitLordVRModInstaller), connect the headset to SteamVR, and press Play in the installer.
 
-Streaming a Steam Frame to Linux SteamVR hasn't been tested with these scripts yet. Linux SteamVR ships the Frame's headset and controller profiles and the Steam Link streaming driver, so it should work like any other SteamVR headset. Reports welcome.
+PCVR streaming to a Steam Frame was successful on an earlier setup using Arch Linux, Sway, an AMD Radeon RX 9070 XT and SteamVR, with the Gamescope workaround described above. This is not a test of the current installer or standalone ARM support. Reports with current versions are welcome.
 
 ### Can I play without SteamVR?
 
@@ -255,6 +278,9 @@ Nothing on its own. When the game quits with an error, `crash_monitor.exe` tries
 
 ## Credits
 
+- **[a-Digi-a](https://github.com/a-Digi-a/tf2vr-linux)** for the upstream Linux installer and documentation.
+- **Monkellie** for earlier Linux launcher work.
+- **[GREYBE4RD](https://github.com/GREYBE4RD)** for the [Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3820598621) and earlier Steam Frame testing.
 - **[CircuitLord](https://github.com/CircuitLord/CircuitLordVRModInstaller)** for the Titanfall 2 VR mod and its installer (MIT). Everything here follows that installer.
 - **[polar421](https://github.com/polar421/Titanfall-2-VR-linux-fix)** for getting the mod running on Proton first, and for finding the cause of the old audio crash and the `mmdevapi.dll` fix.
 - **[Northstar](https://github.com/R2Northstar/Northstar)**, the mod loader the VR mod runs on.
