@@ -282,7 +282,6 @@ Nothing on its own. When the game quits with an error, `crash_monitor.exe` tries
 
 - **[a-Digi-a](https://github.com/a-Digi-a/tf2vr-linux)** for keeping the Linux installer project alive, maintaining compatibility and improving the documentation.
 - **Monkellie** for earlier Linux launcher work.
-- **[GREYBE4RD](https://github.com/GREYBE4RD)** for the [Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3820598621) and earlier Steam Frame testing.
 - **[CircuitLord](https://github.com/CircuitLord/CircuitLordVRModInstaller)** for the Titanfall 2 VR mod and its installer (MIT). Everything here follows that installer.
 - **[polar421](https://github.com/polar421/Titanfall-2-VR-linux-fix)** for getting the mod running on Proton first, and for finding the cause of the old audio crash and the `mmdevapi.dll` fix.
 - **[Northstar](https://github.com/R2Northstar/Northstar)**, the mod loader the VR mod runs on.
