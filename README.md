@@ -9,7 +9,7 @@ This independently maintained community project provides continued Linux and Pro
 
 ## What you need
 
-- An **x86_64** Linux PC with a current distro (glibc 2.38 or newer, [details](docs/TROUBLESHOOTING.md#which-headsets-and-distros-work)). A standalone Steam Frame or other ARM device can't run this ([why](docs/COMPATIBILITY.md#can-i-play-on-a-steam-frame-or-other-arm-device)).
+- An **x86_64** Linux PC with a current distro (glibc 2.38 or newer, [details](docs/COMPATIBILITY.md#which-headsets-and-distros-work)). A standalone Steam Frame or other ARM device can't run this ([why](docs/COMPATIBILITY.md#can-i-play-on-a-steam-frame-or-other-arm-device)).
 - **Titanfall 2 on Steam**, or from the **EA app** run through Faugus, Heroic, Lutris or Bottles ([without Steam](docs/ADVANCED.md#without-steam-ea-app))
 - **Proton** with VR support: Proton Experimental, GE-Proton, Proton-CachyOS... The one you already run Titanfall 2 with is fine ([which ones](docs/COMPATIBILITY.md#which-proton-should-i-use)). If you have none, `install.sh` downloads GE-Proton itself.
 - A **VR runtime**: SteamVR (Settings → OpenXR → "Set SteamVR as OpenXR runtime"), or WiVRn / Monado without SteamVR ([what that needs](docs/COMPATIBILITY.md#can-i-play-without-steamvr))
@@ -39,10 +39,6 @@ Put your headset on, then run `tf2vr` in a terminal or pick **Titanfall 2 VR** i
 
 For mod settings, controls and help with the mod itself, see [CircuitLord's Discord](https://discord.gg/MTKwud2cCP).
 
-## Project history
-
-Originally developed by Monkellie, the Linux installer and launcher are now independently maintained here. See also the [Titanfall 2 VR on Linux | Arch, SteamVR & Steam Frame Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3820598621). The guide describes an earlier tested setup; use the installation instructions above for the current installer.
-
 ## Update
 
 ```sh
@@ -55,9 +51,9 @@ git pull
 
 Run `./install.sh --uninstall`. Your VR campaign saves are kept. It also deletes `Proton-TF2VR` if an older version of these scripts made it, so switch Steam (Properties → Compatibility) or your launcher off that one first.
 
-### What does `write dump: Invalid parameter` mean?
+## Project history
 
-Nothing on its own. When the game quits with an error, `crash_monitor.exe` tries to save a memory dump of it, but the game has already exited, and Wine refuses. Look at the `process_exit … code=` line above it in `monitor.txt`, and at the Northstar log, for the real reason.
+Originally developed by Monkellie, the Linux installer and launcher are now independently maintained here. See also the [Titanfall 2 VR on Linux | Arch, SteamVR & Steam Frame Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3820598621). The guide describes an earlier tested setup; use the installation instructions above for the current installer.
 
 ## Further documentation
 
@@ -75,3 +71,7 @@ Nothing on its own. When the game quits with an error, `crash_monitor.exe` tries
 - **[Northstar](https://github.com/R2Northstar/Northstar)**, the mod loader the VR mod runs on.
 
 This is a community project. It isn't affiliated with or endorsed by Respawn, EA, Valve or CircuitLord.
+
+## License
+
+[MIT](LICENSE): use, copy, modify, share and sell it freely, as long as you keep the license notice. The mod, Northstar and the game have their own licenses and aren't included here.
