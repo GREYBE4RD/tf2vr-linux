@@ -13,15 +13,11 @@ Keep Steam (or your launcher) and VR on the same Proton. Normal and VR launches 
 It won't use a build that can't run the mod:
 - no VR support (`wineopenxr.dll` and `vrclient_x64.dll`), like Proton 4.11
 - DXVK `v3.1.1-60` to `v3.1.1-67` (Proton Experimental and Hotfix from about 5 to 13 October 2026). That DXVK can finish a frame before the game has submitted the right eye's rendering, so the headset shows the right eye one frame late ([#4](https://github.com/a-Digi-a/tf2vr-linux/issues/4), found by Molier). `tf2vr` warns at launch too.
-- a newer glibc than your system has ([which distros](TROUBLESHOOTING.md#which-headsets-and-distros-work))
+- a newer glibc than your system has ([which distros](#which-headsets-and-distros-work))
 
 `./install.sh --check` lists what it found, and `launch.log` shows which Proton and DXVK each launch used.
 
 Older versions of these scripts made `compatibilitytools.d/Proton-TF2VR`, a 1.5 GB patched copy of Proton Experimental ([why](TECHNICAL.md#why-did-older-versions-need-a-patched-proton)). It still works, but it isn't needed any more. `install.sh` offers to delete it once neither Steam nor VR uses it.
-
-## Can Steam or the game be on another drive?
-
-Yes. `install.sh` reads every library in Steam's `libraryfolders.vdf`, so the game can be on any drive. It also finds the game's Wine prefix when Steam keeps it in a different library than the game, which Steam does for drives it can't put prefixes on, such as NTFS or exFAT. Steam itself is found in `~/.local/share/Steam`, `~/.steam/steam`, `~/.steam/root`, `~/.steam/debian-installation` and the Flatpak location. If it's somewhere else, run `STEAM_DIR=/path/to/Steam ./install.sh`.
 
 ## Arch, CachyOS and other Arch-based distros
 
@@ -55,3 +51,15 @@ Proton needs one more piece: an **OpenVR bridge**, xrizer or OpenComposite. Befo
 - **WiVRn from your distro's package, or Monado:** install [xrizer](https://github.com/Supreeeme/xrizer) (your distro's package, or build it and put it in `~/.local/share/xrizer`, so that `~/.local/share/xrizer/bin/linux64/vrclient.so` exists). If it isn't registered in `openvrpaths.vrpath`, `tf2vr` finds it in `~/.local/share/xrizer`, `/usr/lib`, `/usr/share` or `/opt` and uses it for the game only.
 
 The bridge starts your OpenXR runtime, so WiVRn or Monado has to be running with the headset connected **before** you run `tf2vr`; `tf2vr` warns when it can't see `wivrn-server` or `monado-service`. `launch.log` shows the bridge each launch used (`OpenVR bridge: …`), and `./install.sh --check` shows it too. If OpenXR still can't start, `launch.log` says whether the bridge or the runtime failed, and xrizer writes its reason to `~/.local/state/xrizer/xrizer.txt`.
+
+## Which headsets and distros work?
+
+Tested on PikaOS (Debian sid) on Wayland, with an NVIDIA GPU, a Valve Index, SteamVR, GE-Proton11-11, mod 1.0.27 beta and Northstar 1.31.13 (earlier: Proton Experimental 11.0 and mod 1.0.10). The main menu and the campaign run in VR with tracked controllers and audio.
+
+- **Other headsets:** polar421 has played the campaign on a Quest 3S through WiVRn with a similar setup. With these scripts, it works on CachyOS with WiVRn and a Quest 2 ([#9](https://github.com/a-Digi-a/tf2vr-linux/issues/9)), and on Bazzite with the WiVRn Flatpak and no SteamVR ([#5](https://github.com/a-Digi-a/tf2vr-linux/issues/5)).
+- **Other distros:** anything x86_64 with **glibc 2.38 or newer** should work: Ubuntu 24.04+, Linux Mint 22+, Pop!_OS 24.04+, Debian 13+, Fedora 39+, and current Arch and its derivatives (see the [Arch notes](#arch-cachyos-and-other-arch-based-distros)). Steam runs Proton inside its own runtime, which brings a newer glibc, but these scripts run Proton outside it, so your system's glibc has to be new enough. Ubuntu 22.04, Mint 21 and Pop!_OS 22.04 (2.35) and Debian 12 (2.36) are too old. `install.sh` checks this.
+- **Untested:** SteamOS on x86 (Steam Deck), Flatpak Steam (`~/.var/app/com.valvesoftware.Steam/.local/share/Steam`), and EA-app copies through Faugus, Heroic, Lutris or Bottles.
+- **Two GPUs:** the game has to render on a GPU that has a monitor attached, and it has to be the same GPU your VR runtime uses.
+- **Controllers on Monado and WiVRn:** the mod has full input bindings only for **Valve Index** and **Oculus/Meta Touch** controllers, plus OpenXR's generic profile (hand position, select and menu only). SteamVR remaps any controller onto those, so on SteamVR everything works. Monado and WiVRn don't remap, so Vive wands, WMR controllers and others may get no input in the game ([#2](https://github.com/a-Digi-a/tf2vr-linux/issues/2)). Adding them needs a change in the mod itself; tell CircuitLord on the [mod's Discord](https://discord.gg/MTKwud2cCP).
+
+Reports welcome.
