@@ -46,10 +46,6 @@ With the game closed, back up the destination save before copying the Windows VR
 
 Use the actual location of the game's Proton prefix if it is in a different Steam library. Keep the VR save separate from the normal campaign save.
 
-## Why does Discord show SteamVR instead of Titanfall 2?
+## Can Steam or the game be on another drive?
 
-Discord recognises games by their program name, and it doesn't know `Titanfall2VRLauncher.exe`. So all it detects during a VR session is SteamVR's status window, or `crash_monitor`. The mod's own Discord plugin can't fix that: it looks for Discord on a Windows pipe, and under Wine nothing connects that pipe to Linux Discord. Its `[DSCRD-RPC] waiting for handshake...` line in the nslog never gets an answer.
-
-So the launcher sets your status itself, through Discord's local socket: **Playing Titanfall 2 VR**, with the chapter, difficulty and play time, under Titanfall 2's icon. Discord ranks a status with details like these above apps it only detected, so this one shows instead of SteamVR, for you and for your friends. It works with the Discord app (native, Flatpak or Snap) and with Vesktop, and it clears when the game closes. `launch.log` says `Discord: showing "Playing Titanfall 2 VR"` once it's connected.
-
-SteamVR can still appear as a second activity on your own profile. To remove it completely, turn off its detection in Discord's **Settings → Registered Games**.
+Yes. `install.sh` reads every library in Steam's `libraryfolders.vdf`, so the game can be on any drive. It also finds the game's Wine prefix when Steam keeps it in a different library than the game, which Steam does for drives it can't put prefixes on, such as NTFS or exFAT. Steam itself is found in `~/.local/share/Steam`, `~/.steam/steam`, `~/.steam/root`, `~/.steam/debian-installation` and the Flatpak location. If it's somewhere else, run `STEAM_DIR=/path/to/Steam ./install.sh`.
