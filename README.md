@@ -5,6 +5,8 @@ Play [CircuitLord's Titanfall 2 VR mod](https://github.com/CircuitLord/CircuitLo
 - Your normal Titanfall 2 stays unmodded. The mod lives in its own `TF2VR` profile, with its own campaign save.
 - Everything comes from the official release links, checked against the official checksums. This repo contains no game or mod files.
 
+This independently maintained community project provides continued Linux and Proton support for Titanfall 2 VR.
+
 ## What you need
 
 - An **x86_64** Linux PC with a current distro (glibc 2.38 or newer, [details](#which-headsets-and-distros-work)). A standalone Steam Frame or other ARM device can't run this ([why](#can-i-play-on-a-steam-frame-or-other-arm-device)).
@@ -278,7 +280,7 @@ Nothing on its own. When the game quits with an error, `crash_monitor.exe` tries
 
 ## Credits
 
-- **[a-Digi-a](https://github.com/a-Digi-a/tf2vr-linux)** for the upstream Linux installer and documentation.
+- **[a-Digi-a](https://github.com/a-Digi-a/tf2vr-linux)** for keeping the Linux installer project alive, maintaining compatibility and improving the documentation.
 - **Monkellie** for earlier Linux launcher work.
 - **[GREYBE4RD](https://github.com/GREYBE4RD)** for the [Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3820598621) and earlier Steam Frame testing.
 - **[CircuitLord](https://github.com/CircuitLord/CircuitLordVRModInstaller)** for the Titanfall 2 VR mod and its installer (MIT). Everything here follows that installer.
