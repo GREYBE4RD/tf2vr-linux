@@ -13,7 +13,7 @@ It follows the official installer (`Titanfall2Installer.cs`) step by step:
 On top of that, it:
 - installs Microsoft's current VC++ runtime into the Titanfall 2 prefix, if the one there is too old
 - adds the `tf2vr` command in `~/.local/bin` and the Titanfall 2 VR app-menu entry
-- adds `~/.local/share/tf2vr/discord-presence.py`, which the launcher uses to set your [Discord status](ADVANCED.md#why-does-discord-show-steamvr-instead-of-titanfall-2)
+- adds `~/.local/share/tf2vr/discord-presence.py`, which the launcher uses to set your [Discord status](#why-does-discord-show-steamvr-instead-of-titanfall-2)
 
 `./install.sh --check` runs only the checks and changes nothing. When you update, it installs a new mod release if there is one (unless you [chose a version](ADVANCED.md#choose-a-version) to stay on), and removes files the old version used that the new one doesn't. `./install.sh --force` reinstalls from scratch.
 
@@ -52,3 +52,11 @@ The launcher doesn't go through Steam, so Steam launch options don't apply, but 
 - `PROTON_USE_WINED3D`: VR needs DXVK. Proton's OpenXR bridge hands the game's frames to the headset as DXVK textures, so with wined3d the headset shows nothing. If Titanfall 2 only starts with wined3d, your GPU or driver can't run DXVK, which needs Vulkan 1.3.
 - `PROTON_ENABLE_WAYLAND` and `PROTON_USE_WAYLAND`: the EA app and VR are only tested with Wine's X11 driver. The launcher sets both to `0`, because some Proton builds (Wineland) turn Wine's Wayland driver on by default.
 - `MANGOHUD`: overlays aren't tested with the EA app and VR.
+
+## Why does Discord show SteamVR instead of Titanfall 2?
+
+Discord recognises games by their program name, and it doesn't know `Titanfall2VRLauncher.exe`. So all it detects during a VR session is SteamVR's status window, or `crash_monitor`. The mod's own Discord plugin can't fix that: it looks for Discord on a Windows pipe, and under Wine nothing connects that pipe to Linux Discord. Its `[DSCRD-RPC] waiting for handshake...` line in the nslog never gets an answer.
+
+So the launcher sets your status itself, through Discord's local socket: **Playing Titanfall 2 VR**, with the chapter, difficulty and play time, under Titanfall 2's icon. Discord ranks a status with details like these above apps it only detected, so this one shows instead of SteamVR, for you and for your friends. It works with the Discord app (native, Flatpak or Snap) and with Vesktop, and it clears when the game closes. `launch.log` says `Discord: showing "Playing Titanfall 2 VR"` once it's connected.
+
+SteamVR can still appear as a second activity on your own profile. To remove it completely, turn off its detection in Discord's **Settings → Registered Games**.
