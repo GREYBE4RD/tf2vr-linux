@@ -29,7 +29,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 REPO_RAW="https://raw.githubusercontent.com/CircuitLord/CircuitLordVRModInstaller"
-MANIFEST_URL="$REPO_RAW/main/manifest-v3.json"
+MANIFEST_URL="$REPO_RAW/main/manifest-v4.json"
 PACKAGES_API="https://api.github.com/repos/CircuitLord/CircuitLordVRModInstaller/releases/tags/mod-packages"
 APPID=1237970
 LEGACY_NAME="Proton-TF2VR"
@@ -684,7 +684,7 @@ preflight() {
   else warn "neither cabextract nor bsdtar is installed - only needed if the VC++ runtime installer fails under Wine"
   fi
 
-  [ "$(uname -m)" = x86_64 ] || warn "This system is $(uname -m). These scripts run Proton's x86_64 Wine directly, which only works on x86_64 PCs (see \"Can I play on a Steam Frame or other ARM device?\" in the README)."
+  [ "$(uname -m)" = x86_64 ] || warn "This system is $(uname -m). These scripts run Proton's x86_64 Wine directly, which only works on x86_64 PCs (see \"Can I play on a Steam Frame or other ARM device?\" in docs/COMPATIBILITY.md)."
   host_libs
 
   if [ -n "${PULSE_SERVER:-}" ] || [ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/pulse/native" ]; then
@@ -776,7 +776,7 @@ preflight() {
       if [ -n "$bridge" ]; then
         ok "OpenVR bridge for Proton's VR setup: $bridge"
       else
-        warn "No OpenVR bridge (xrizer or OpenComposite) found. Proton needs one even with WiVRn or Monado, or the game crashes with 0xC0000409 - see 'Can I play without SteamVR?' in README.md"
+        warn "No OpenVR bridge (xrizer or OpenComposite) found. Proton needs one even with WiVRn or Monado, or the game crashes with 0xC0000409 - see 'Can I play without SteamVR?' in docs/COMPATIBILITY.md"
       fi
     fi
   else
@@ -912,7 +912,7 @@ check_wine_runs() {
   die "Proton's Wine can't run directly on this system ($(uname -m)): $("$TOOL/files/bin/wine" --version 2>&1 | head -n 1)
 These scripts start Proton outside Steam, which only works on x86_64 Linux PCs. Nothing has been
 installed into the game yet. On a Steam Frame or other ARM headset, run the game on a PC and stream it
-instead: see "Can I play on a Steam Frame or other ARM device?" in the README."
+instead: see "Can I play on a Steam Frame or other ARM device?" in docs/COMPATIBILITY.md."
 }
 
 # ------------------------------------------------------------ the mod --
@@ -925,7 +925,7 @@ fetch() {
     return
   fi
   echo "  downloading $(basename "$out")..."
-  curl -fL --progress-bar -o "$out.part" "$url"
+  curl -fL --progress-bar -o "$out.part" "$url" || die "couldn't download $url"
   [ "$($sum "$out.part" | cut -d' ' -f1)" = "$sha" ] || { rm -f "$out.part"; die "checksum mismatch for $url"; }
   mv "$out.part" "$out"
   ok "downloaded and verified $(basename "$out")"
@@ -999,7 +999,7 @@ PY
 
 load_catalogue() {
   mkdir -p "$CACHE"
-  local manifest="$CACHE/manifest-v3.json" packages="$CACHE/mod-packages.json"
+  local manifest="$CACHE/manifest-v4.json" packages="$CACHE/mod-packages.json"
   curl -fsSL -o "$manifest" "$MANIFEST_URL?t=$(date +%s)" || die "couldn't download $MANIFEST_URL"
   PACKAGES_OK=true
   if ! curl -fsSL -o "$packages" "$PACKAGES_API" 2>/dev/null; then
@@ -1007,7 +1007,7 @@ load_catalogue() {
     : > "$packages"
     warn "couldn't get the list of older versions from GitHub (try again later), only the current ones are offered"
   fi
-  COMMIT=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["installer"]["commit"])' "$manifest" 2>/dev/null) \
+  COMMIT=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["installerWindows"]["commit"])' "$manifest" 2>/dev/null) \
     || die "couldn't read $MANIFEST_URL"
   CAT_KIND=() CAT_NAME=() CAT_VERSION=() CAT_CHANNEL=() CAT_URL=() CAT_SHA=() CAT_INFO=() CAT_MARK=()
   local kind name version channel url sha info mark
@@ -1108,13 +1108,13 @@ install_mod() {
   echo "Titanfall 2 VR mod:"
   local source ns_version ns_url ns_sha
 
-  # Northstar is pinned in the official installer's source, read it from the same release
-  source=$(curl -fsSL "$REPO_RAW/$COMMIT/src/Installer/Installers/Titanfall2Installer.cs") \
-    || die "couldn't read the official installer's Northstar pin"
-  ns_version=$(sed -n 's/.*NorthstarVersion = "\([^"]*\)".*/\1/p' <<<"$source")
-  ns_url=$(sed -n 's/.*NorthstarUrl = "\([^"]*\)".*/\1/p' <<<"$source")
-  ns_sha=$(sed -n 's/.*NorthstarSha256 = "\([^"]*\)".*/\1/p' <<<"$source")
-  [ -n "$ns_version" ] && [ -n "$ns_url" ] && [ -n "$ns_sha" ] || die "couldn't find the Northstar pin in Titanfall2Installer.cs"
+  # Northstar is pinned in the official Rust installer's source at the manifest commit.
+  local source_url="$REPO_RAW/$COMMIT/src/titanfall.rs"
+  source=$(curl -fsSL "$source_url") || die "couldn't read the official installer's Northstar pin at $source_url"
+  ns_version=$(sed -n 's/^[[:space:]]*pub const NORTHSTAR_VERSION: &str = "\([^"]*\)";.*/\1/p' <<<"$source")
+  ns_url=$(sed -n 's/^[[:space:]]*pub const NORTHSTAR_URL: &str = "\([^"]*\)";.*/\1/p' <<<"$source")
+  ns_sha=$(sed -n 's/^[[:space:]]*pub const NORTHSTAR_SHA256: &str = "\([^"]*\)";.*/\1/p' <<<"$source")
+  [[ "$ns_version" =~ ^[0-9]+(\.[0-9]+)+$ && "$ns_url" == https://github.com/R2Northstar/Northstar/releases/download/* && "$ns_sha" =~ ^[a-fA-F0-9]{64}$ ]] || die "invalid Northstar pin in $source_url"
 
   local wanted="mod=$MOD_VERSION${MOD_CHANNEL:+ $MOD_CHANNEL} northstar=$ns_version"
   if [ "$FORCE" = 0 ] && [ "$(cat "$STATE/version" 2>/dev/null)" = "$wanted" ] && core_files_present; then
@@ -1158,7 +1158,7 @@ if bad:
 PY
   ok "game assets built and verified"
 
-  # Same layout as Titanfall2Installer.Install(); the vanilla Titanfall2.exe is never touched
+  # Same layout as the official installer; the vanilla Titanfall2.exe is never touched
   : > "$WORK/files.txt"
   place "$WORK/ns/NorthstarLauncher.exe" Titanfall2VRLauncher.exe
   place_tree "$WORK/ns/R2Northstar" TF2VR
