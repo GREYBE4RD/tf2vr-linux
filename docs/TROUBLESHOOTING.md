@@ -64,6 +64,8 @@ The installer remembers your Gamescope preference across updates. To change it, 
 
 The interactive Enabled setting uses automatic mode. If Gamescope is not installed, it warns and launches without it, and uses Gamescope if it is installed later. The explicit `--gamescope` option requires Gamescope at launch when installation succeeded; if Gamescope cannot be installed during setup, the installer falls back to automatic mode.
 
+If Gamescope fails to start, check `~/.local/state/tf2vr/launch.log` for Gamescope's output. To test without it for one launch, run `tf2vr --no-gamescope`. This does not change your saved preference. You can also combine it with `--proton-log` before any game arguments. If the game still crashes, check the mod crash logs described above.
+
 The manual workaround for older launchers is:
 
 ```sh
