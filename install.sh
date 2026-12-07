@@ -10,7 +10,8 @@
 #   ./install.sh --version latest   the current release (default)
 #   ./install.sh --version beta     CircuitLord's beta, or the release when that is newer
 #   ./install.sh --version 1.0.24   stay on one version (beta builds: beta-1.0.22)
-#   ./install.sh --list-versions    show what can be installed
+#   ./install.sh --list-versions    show verified PCVR versions
+#   ./install.sh --check-upstream   check upstream metadata and download URLs, without installing
 #
 # Proton: VR runs on the Proton Steam runs Titanfall 2 with (GE-Proton, Proton-CachyOS,
 # Experimental...). An interactive run lists the installed ones and asks (Enter keeps the current one).
@@ -64,6 +65,7 @@ while [ $# -gt 0 ]; do
     --force)          FORCE=1 ;;
     --refresh-proton) REFRESH_PROTON=1 ;;
     --list-versions)  MODE=list ;;
+    --check-upstream) MODE=upstream ;;
     --version)
       [ $# -ge 2 ] && [ -n "$2" ] || { echo "install.sh: --version needs latest, beta or a version number" >&2; exit 2; }
       OPT_VERSION=$2
@@ -92,6 +94,12 @@ warns=0
 ok()   { printf '  ok    %s\n' "$1"; }
 warn() { printf '  WARN  %s\n' "$1"; warns=$((warns + 1)); }
 fail() { printf '  FAIL  %s\n' "$1"; fails=$((fails + 1)); }
+download() {
+  local url=$1 out=$2 status rc
+  status=$(curl -fLsS --retry 3 --retry-delay 2 --connect-timeout 15 --speed-limit 1024 --speed-time 60 -w "%{http_code}" -o "$out.part" "$url") || { rc=$?; rm -f "$out.part"; printf "Download failed: %s (HTTP %s, curl %s)\n" "$url" "$status" "$rc" >&2; return "$rc"; }
+  mv -f "$out.part" "$out"
+}
+
 die()  { printf '\nERROR: %s\n' "$1" >&2; exit 1; }
 
 # Windows path of a Linux path, as Wine sees it through drive Z:
@@ -847,7 +855,7 @@ ensure_vcredist() {
   echo "  msvcp140.dll is ${version:-missing or the Wine built-in copy}; the mod needs Microsoft's 14.40 or newer."
   echo "  Installing the current VC++ redistributable into the Titanfall 2 prefix..."
   mkdir -p "$CACHE"
-  curl -fL --progress-bar -o "$CACHE/vc_redist.x64.exe" "$VCREDIST_URL" || die "couldn't download $VCREDIST_URL"
+  download "$VCREDIST_URL" "$CACHE/vc_redist.x64.exe" || die "couldn't download $VCREDIST_URL"
   stop_prefix
   run_in_prefix waitforexitandrun "$CACHE/vc_redist.x64.exe" /install /quiet /norestart > "$CACHE/vc_redist.log" 2>&1 || true
   version=$(vc_version)
@@ -925,7 +933,7 @@ fetch() {
     return
   fi
   echo "  downloading $(basename "$out")..."
-  curl -fL --progress-bar -o "$out.part" "$url" || die "couldn't download $url"
+  download "$url" "$out.part" || die "couldn't download $url"
   [ "$($sum "$out.part" | cut -d' ' -f1)" = "$sha" ] || { rm -f "$out.part"; die "checksum mismatch for $url"; }
   mv "$out.part" "$out"
   ok "downloaded and verified $(basename "$out")"
@@ -957,7 +965,21 @@ place_tree() {
 release_catalogue() {
   python3 - "$1" "$2" "$(cat "$STATE/version" 2>/dev/null || true)" <<'PY'
 import json, re, sys
-m = json.load(open(sys.argv[1]))["titanfall2vr"]
+manifest = json.load(open(sys.argv[1]))
+if manifest.get("schemaVersion") != 4:
+    sys.exit("Unsupported upstream manifest schema")
+m = manifest["titanfall2vr"]
+def valid(entry):
+    return (isinstance(entry.get("version"), str)
+            and re.fullmatch(r"\d+(?:\.\d+)+", entry["version"])
+            and isinstance(entry.get("url"), str)
+            and entry["url"].startswith("https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/mod-packages/")
+            and isinstance(entry.get("sha256"), str)
+            and re.fullmatch(r"[a-fA-F0-9]{64}", entry["sha256"]))
+if not valid(m) or any(not valid(c) or not re.fullmatch(r"[a-zA-Z0-9_-]+", c.get("id", "")) for c in m.get("channels") or []):
+    sys.exit("Invalid PCVR release metadata")
+if not re.fullmatch(r"[a-fA-F0-9]{40}", manifest["installerWindows"]["commit"]):
+    sys.exit("Invalid upstream installer commit")
 try:
     assets = json.load(open(sys.argv[2]))["assets"]
 except Exception:
@@ -987,8 +1009,12 @@ pattern = re.compile(r"Titanfall2VR-(?:(.+)-)?(\d+(?:\.\d+)+)\.zip")
 for a in assets:
     hit = pattern.fullmatch(a.get("name", ""))
     digest = a.get("digest") or ""
-    if hit and digest.startswith("sha256:"):
-        add(hit[1], hit[2], a["browser_download_url"], digest[7:])
+    # The shared archive has no platform field. Only expose older stable
+    # versions identified in the PCVR manifest's own changelog.
+    if hit and hit[1] is None and hit[2] in dates and digest.startswith("sha256:"):
+        entry = {"version": hit[2], "url": a.get("browser_download_url"), "sha256": digest[7:]}
+        if valid(entry) and entry["url"] != (manifest.get("titanfall2vrFrame") or {}).get("url"):
+            add(None, hit[2], entry["url"], entry["sha256"])
 add(None, m["version"], m["url"], m["sha256"])
 for c in channels:
     add(c["id"], c["version"], c["url"], c["sha256"])
@@ -1000,9 +1026,9 @@ PY
 load_catalogue() {
   mkdir -p "$CACHE"
   local manifest="$CACHE/manifest-v4.json" packages="$CACHE/mod-packages.json"
-  curl -fsSL -o "$manifest" "$MANIFEST_URL?t=$(date +%s)" || die "couldn't download $MANIFEST_URL"
+  download "$MANIFEST_URL?t=$(date +%s)" "$manifest" || die "couldn't download $MANIFEST_URL"
   PACKAGES_OK=true
-  if ! curl -fsSL -o "$packages" "$PACKAGES_API" 2>/dev/null; then
+  if ! download "$PACKAGES_API" "$packages"; then
     PACKAGES_OK=false
     : > "$packages"
     warn "couldn't get the list of older versions from GitHub (try again later), only the current ones are offered"
@@ -1010,11 +1036,12 @@ load_catalogue() {
   COMMIT=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["installerWindows"]["commit"])' "$manifest" 2>/dev/null) \
     || die "couldn't read $MANIFEST_URL"
   CAT_KIND=() CAT_NAME=() CAT_VERSION=() CAT_CHANNEL=() CAT_URL=() CAT_SHA=() CAT_INFO=() CAT_MARK=()
-  local kind name version channel url sha info mark
+  local kind name version channel url sha info mark catalogue
+  catalogue=$(release_catalogue "$manifest" "$packages") || die "invalid upstream PCVR catalogue; check $MANIFEST_URL"
   while IFS=$'\t' read -r kind name version channel url sha info mark; do
     CAT_KIND+=("$kind") CAT_NAME+=("$name") CAT_VERSION+=("$version") CAT_CHANNEL+=("$channel")
     CAT_URL+=("$url") CAT_SHA+=("$sha") CAT_INFO+=("$info") CAT_MARK+=("$mark")
-  done < <(release_catalogue "$manifest" "$packages")
+  done <<<"$catalogue"
   [ "${#CAT_NAME[@]}" -gt 0 ] || die "couldn't read the Titanfall 2 VR entry from $MANIFEST_URL"
 }
 
@@ -1103,18 +1130,36 @@ choose_release() {
   fi
 }
 
+northstar_pin() {
+  local source
+  # Northstar is pinned in the official Rust installer's source at the manifest commit.
+  local source_url="$REPO_RAW/$COMMIT/src/titanfall.rs"
+  source=$(curl -fsSL --retry 3 --connect-timeout 15 --max-time 60 "$source_url") || die "couldn't read the official installer's Northstar pin at $source_url"
+  ns_version=$(sed -n 's/^[[:space:]]*pub const NORTHSTAR_VERSION: &str = "\([^"]*\)";.*/\1/p' <<<"$source")
+  ns_url=$(sed -n 's/^[[:space:]]*pub const NORTHSTAR_URL: &str = "\([^"]*\)";.*/\1/p' <<<"$source")
+  ns_sha=$(sed -n 's/^[[:space:]]*pub const NORTHSTAR_SHA256: &str = "\([^"]*\)";.*/\1/p' <<<"$source")
+  [[ "$ns_version" =~ ^[0-9]+(\.[0-9]+)+$ && "$ns_url" == https://github.com/R2Northstar/Northstar/releases/download/* && "$ns_sha" =~ ^[a-fA-F0-9]{64}$ ]] || die "invalid Northstar pin in $source_url"
+}
+
+check_upstream() {
+  load_catalogue
+  northstar_pin
+  local i
+  for i in "${!CAT_KIND[@]}"; do
+    [ "${CAT_KIND[i]}" = track ] || continue
+    curl -fsSIL --retry 2 --connect-timeout 15 --max-time 60 "${CAT_URL[i]}" >/dev/null || die "unavailable PCVR package: ${CAT_URL[i]}"
+  done
+  curl -fsSIL --retry 2 --connect-timeout 15 --max-time 60 "$ns_url" >/dev/null || die "unavailable Northstar package: $ns_url"
+  echo "Upstream PCVR metadata and download URLs OK"
+}
+
 install_mod() {
   echo
   echo "Titanfall 2 VR mod:"
   local source ns_version ns_url ns_sha
 
-  # Northstar is pinned in the official Rust installer's source at the manifest commit.
-  local source_url="$REPO_RAW/$COMMIT/src/titanfall.rs"
-  source=$(curl -fsSL "$source_url") || die "couldn't read the official installer's Northstar pin at $source_url"
-  ns_version=$(sed -n 's/^[[:space:]]*pub const NORTHSTAR_VERSION: &str = "\([^"]*\)";.*/\1/p' <<<"$source")
-  ns_url=$(sed -n 's/^[[:space:]]*pub const NORTHSTAR_URL: &str = "\([^"]*\)";.*/\1/p' <<<"$source")
-  ns_sha=$(sed -n 's/^[[:space:]]*pub const NORTHSTAR_SHA256: &str = "\([^"]*\)";.*/\1/p' <<<"$source")
-  [[ "$ns_version" =~ ^[0-9]+(\.[0-9]+)+$ && "$ns_url" == https://github.com/R2Northstar/Northstar/releases/download/* && "$ns_sha" =~ ^[a-fA-F0-9]{64}$ ]] || die "invalid Northstar pin in $source_url"
+  northstar_pin
+
 
   local wanted="mod=$MOD_VERSION${MOD_CHANNEL:+ $MOD_CHANNEL} northstar=$ns_version"
   if [ "$FORCE" = 0 ] && [ "$(cat "$STATE/version" 2>/dev/null)" = "$wanted" ] && core_files_present; then
@@ -1258,6 +1303,10 @@ uninstall() {
 }
 
 # ---------------------------------------------------------------- main --
+if [ "$MODE" = upstream ]; then
+  check_upstream
+  exit 0
+fi
 if [ "$MODE" = list ]; then
   list_versions
   exit 0
