@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Start Titanfall 2 VR (CircuitLord's TF2VR mod) through the Proton install.sh picked.
-# Usage: tf2vr [--proton-log] [extra game args...]     e.g. tf2vr +map sp_crashsite
+# Usage: tf2vr [--no-gamescope] [--proton-log] [extra game args...]     e.g. tf2vr +map sp_crashsite
+#   --no-gamescope  bypass Gamescope for this launch only
 #   --proton-log   also save Proton's log (PROTON_LOG=1) to ~/.local/state/tf2vr/steam-1237970.log
 #
 # Mirrors what CircuitLordVRModInstaller.exe does when you press Play on Windows:
@@ -10,30 +11,54 @@
 set -uo pipefail
 
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/tf2vr/paths.env"
-# Wrap the entire launcher before opening the log or starting Wine.
-# A separate guard prevents recursion; GAMESCOPE_WAYLAND_DISPLAY also
-# recognises launches already made inside Gamescope.
+# Parse launcher options before passing the remaining arguments to the game.
+ORIGINAL_ARGS=("$@")
+BYPASS_GAMESCOPE=0
+ENABLE_PROTON_LOG=0
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --no-gamescope) BYPASS_GAMESCOPE=1; shift ;;
+    --proton-log) ENABLE_PROTON_LOG=1; shift ;;
+    --) shift; break ;;
+    *) break ;;
+  esac
+done
+
+LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/tf2vr"
+mkdir -p "$LOG_DIR"
+LOG="$LOG_DIR/launch.log"
+# The outer launcher captures both Gamescope and game output. The child
+# inherits the same log stream without truncating it.
+if [ "${TF2VR_GAMESCOPE_WRAPPED:-0}" != 1 ]; then
+  exec > >(tee "$LOG") 2>&1
+fi
+
 GAMESCOPE_MODE=auto
 if [ -f "${CONF%/*}/gamescope" ]; then
   read -r GAMESCOPE_MODE < "${CONF%/*}/gamescope" || true
   case "$GAMESCOPE_MODE" in auto|on|off) ;; *) GAMESCOPE_MODE=auto ;; esac
 fi
+[ "$BYPASS_GAMESCOPE" != 1 ] || GAMESCOPE_MODE=off
+
+# Wrap the entire launcher before starting Wine. The guard prevents recursion.
 if [ "$GAMESCOPE_MODE" != off ] && [ "${TF2VR_GAMESCOPE_WRAPPED:-0}" != 1 ] && [ -z "${GAMESCOPE_WAYLAND_DISPLAY:-}" ]; then
   if command -v gamescope >/dev/null 2>&1; then
-    export TF2VR_GAMESCOPE_WRAPPED=1
-    exec gamescope -W 1280 -H 720 -- "$(readlink -f "${BASH_SOURCE[0]}")" "$@"
+    echo "Starting Gamescope..."
+    TF2VR_GAMESCOPE_WRAPPED=1 gamescope -W 1280 -H 720 -- "$(readlink -f "${BASH_SOURCE[0]}")" "${ORIGINAL_ARGS[@]}"
+    status=$?
+    if [ "$status" != 0 ]; then
+      echo "ERROR: Gamescope or its child exited with code $status. See $LOG."
+      echo "To test without Gamescope, run: tf2vr --no-gamescope"
+    fi
+    exit "$status"
   elif [ "$GAMESCOPE_MODE" = on ]; then
-    echo "ERROR: Gamescope is enabled but missing. Install gamescope or rerun install.sh --no-gamescope." >&2
+    echo "ERROR: Gamescope is enabled but missing. Install gamescope or run tf2vr --no-gamescope."
     exit 1
   else
-    echo "WARNING: Gamescope is recommended but not installed; launching without it." >&2
+    echo "WARNING: Gamescope is recommended but not installed; launching without it."
   fi
 fi
 
-LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/tf2vr"
-mkdir -p "$LOG_DIR"
-LOG="$LOG_DIR/launch.log"
-exec > >(tee "$LOG") 2>&1
 LAUNCH_START=$(date +%s)
 if [ "${TF2VR_GAMESCOPE_WRAPPED:-0}" = 1 ] || [ -n "${GAMESCOPE_WAYLAND_DISPLAY:-}" ]; then
   echo "Gamescope: active"
@@ -42,8 +67,7 @@ else
 fi
 
 PROTON_LOG_FILE=""
-if [ "${1:-}" = "--proton-log" ]; then
-  shift
+if [ "$ENABLE_PROTON_LOG" = 1 ]; then
   export PROTON_LOG=1 PROTON_LOG_DIR="$LOG_DIR"
   PROTON_LOG_FILE="$LOG_DIR/steam-1237970.log"
   rm -f "$PROTON_LOG_FILE"
