@@ -702,9 +702,9 @@ preflight() {
   [ "$(uname -m)" = x86_64 ] || warn "This system is $(uname -m). These scripts run Proton's x86_64 Wine directly, which only works on x86_64 PCs (see \"Can I play on a Steam Frame or other ARM device?\" in docs/COMPATIBILITY.md)."
   host_libs
   if command -v gamescope >/dev/null 2>&1; then
-    ok "Gamescope available (recommended for VR; enabled by default)"
+    ok "Gamescope installed"
   else
-    warn "Gamescope is recommended to avoid OpenXR backbuffer crashes. Install it using your distribution package manager; see docs/TROUBLESHOOTING.md. VR can still launch without it."
+    warn "Gamescope not installed (recommended to prevent OpenXR backbuffer crashes)"
   fi
 
   if [ -n "${PULSE_SERVER:-}" ] || [ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/pulse/native" ]; then
@@ -1246,25 +1246,86 @@ PY
 
 # ------------------------------------------------------------ launcher --
 # Store only the mode, independently of generated paths.env.
+install_gamescope() {
+  local -a cmd elevate
+  if command -v pacman >/dev/null 2>&1; then
+    cmd=(pacman -S --needed gamescope)
+  elif command -v apt-get >/dev/null 2>&1; then
+    cmd=(apt-get install gamescope)
+  elif command -v dnf >/dev/null 2>&1; then
+    cmd=(dnf install gamescope)
+  else
+    echo "  Install Gamescope manually using your distribution's package manager."
+    return 1
+  fi
+  elevate=()
+  if [ "$(id -u)" != 0 ]; then
+    if command -v sudo >/dev/null 2>&1; then
+      elevate=(sudo)
+    else
+      echo "  sudo is unavailable. Install Gamescope manually with administrator permissions."
+      return 1
+    fi
+  fi
+  "${elevate[@]}" "${cmd[@]}"
+}
+
 choose_gamescope() {
-  local file="${CONF%/*}/gamescope" mode=auto reply
+  local file="${CONF%/*}/gamescope" mode=auto reply default_label=Enabled
   if [ -f "$file" ]; then
     read -r mode < "$file" || true
     case "$mode" in auto|on|off) ;; *) mode=auto ;; esac
   fi
   if [ -n "$OPT_GAMESCOPE" ]; then
     mode=$OPT_GAMESCOPE
-  elif [ -t 0 ] && [ -t 1 ]; then
-    echo "Gamescope is recommended to prevent OpenXR backbuffer crashes."
-    read -r -p "Gamescope mode: auto (use when installed), on, or off [Enter = $mode]: " reply || reply=""
-    case "$reply" in
-      "") ;;
-      auto|on|off) mode=$reply ;;
-      *) die "invalid Gamescope mode: $reply (use auto, on or off)" ;;
-    esac
   fi
-  if [ "$mode" = on ] && ! command -v gamescope >/dev/null 2>&1; then
-    die "Gamescope requested but not installed. Install it or use --auto-gamescope or --no-gamescope."
+
+  echo
+  echo "Gamescope:"
+  echo "  NOTE: Gamescope is recommended to prevent OpenXR backbuffer crashes."
+  if command -v gamescope >/dev/null 2>&1; then
+    echo "  Installed: Yes"
+  else
+    echo "  Installed: No"
+    if [ "$mode" != off ] && [ -t 0 ] && [ -t 1 ]; then
+      read -r -p "  Install Gamescope now? [Y/n]: " reply || reply=n
+      case "$reply" in
+        ""|y|Y|yes|YES|Yes)
+          if install_gamescope && command -v gamescope >/dev/null 2>&1; then
+            echo "  Installed: Yes"
+          else
+            warn "Gamescope installation failed. Install it manually if needed."
+          fi ;;
+      esac
+    fi
+  fi
+
+  if ! command -v gamescope >/dev/null 2>&1; then
+    if [ "$mode" != off ]; then
+      warn "Gamescope is not installed. VR may crash on some systems."
+      echo "  Continuing with Gamescope disabled for now."
+      # Keep the enabled preference so a later manual installation is picked up.
+      mode=auto
+    else
+      echo "  Gamescope is disabled."
+    fi
+  elif [ -z "$OPT_GAMESCOPE" ] && [ -t 0 ] && [ -t 1 ]; then
+    [ "$mode" != off ] || default_label=Disabled
+    echo
+    echo "    1) Enabled (recommended)"
+    echo "    2) Disabled"
+    echo
+    while true; do
+      read -r -p "  Select Gamescope mode [Enter = $default_label]: " reply || reply=""
+      case "$reply" in
+        "") break ;;
+        1) mode=auto; break ;;
+        2) mode=off; break ;;
+        *) echo "  Enter 1 or 2." ;;
+      esac
+    done
+    # Migrate the older strict enabled preference to best-effort enabled.
+    [ "$mode" != on ] || mode=auto
   fi
   GAMESCOPE_MODE=$mode
 }
@@ -1287,7 +1348,13 @@ install_launcher() {
   } > "$CONF"
   ok "$CONF"
   printf '%s\n' "$GAMESCOPE_MODE" > "${CONF%/*}/gamescope"
-  ok "Gamescope mode: $GAMESCOPE_MODE"
+  if [ "$GAMESCOPE_MODE" = off ]; then
+    ok "Gamescope: Disabled"
+  elif command -v gamescope >/dev/null 2>&1; then
+    ok "Gamescope: Enabled"
+  else
+    ok "Gamescope: Enabled when installed (currently unavailable)"
+  fi
 
   local icon=applications-games
   [ -n "$(find "${XDG_DATA_HOME:-$HOME/.local/share}/icons" -name "steam_icon_$APPID.png" -print -quit 2>/dev/null)" ] && icon="steam_icon_$APPID"
