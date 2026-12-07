@@ -35,7 +35,7 @@ Without the question, e.g. from a script:
 ./install.sh --list-versions      # what can be installed
 ```
 
-Older versions are offered for as long as CircuitLord keeps them on GitHub.
+Older stable versions are offered when they appear in the official PCVR changelog and remain available in the shared package archive. Current PCVR channels are read directly from the manifest. Archived packages without confirmed PCVR metadata are omitted because the archive also contains standalone Steam Frame builds.
 
 ## Transfer an existing Windows VR campaign save
 
