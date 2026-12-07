@@ -1,6 +1,6 @@
 # Titanfall 2 VR on Linux
 
-Play [CircuitLord's Titanfall 2 VR mod](https://github.com/CircuitLord/CircuitLordVRModInstaller) on Linux. The official installer only runs on Windows. This repo does the same job on Linux, and fixes the crashes the mod hits under Proton.
+Play [CircuitLord's Titanfall 2 VR mod](https://github.com/CircuitLord/CircuitLordVRModInstaller) on Linux. The official installer only runs on Windows. This repo does the same job on Linux, and includes compatibility fixes for running the mod under Proton.
 
 - Your normal Titanfall 2 stays unmodded. The mod lives in its own `TF2VR` profile, with its own campaign save.
 - Everything comes from the official release links, checked against the official checksums. This repo contains no game or mod files.
@@ -18,6 +18,11 @@ This independently maintained community project provides continued Linux and Pro
   - Arch, CachyOS, EndeavourOS: `sudo pacman -S --needed git curl python unzip cabextract`
   - Debian, Ubuntu: `sudo apt install git python3 curl unzip cabextract`
   - Fedora: `sudo dnf install git python3 curl unzip cabextract`
+- Recommended Gamescope packages (optional; the installer also offers to install Gamescope):
+  - Arch, CachyOS, EndeavourOS: `sudo pacman -S --needed gamescope`
+  - Debian, Ubuntu: `sudo apt install gamescope`
+  - Fedora: `sudo dnf install gamescope`
+  - Package availability depends on the distribution and release.
 - About 2 GB of free disk space
 
 ## Install
@@ -29,12 +34,12 @@ This independently maintained community project provides continued Linux and Pro
    cd tf2vr-linux
    ./install.sh
    ```
-   It checks your system first and tells you if anything is missing. Then it asks which mod version and which Proton to use. Enter keeps the Proton Steam runs Titanfall 2 with. Gamescope defaults to Enabled and remembers your choice on updates.
+   It checks your system first and tells you if anything is missing. Then it asks which mod version and which Proton to use. Enter keeps the Proton Steam runs Titanfall 2 with. Gamescope defaults to Enabled when available and remembers your choice on updates. If it is missing, the installer offers to install it; declining or a failed package installation does not stop mod installation.
 3. **Keep Steam on the same Proton as VR.** If you picked a different one than Steam's, set **Titanfall 2 → Properties → Compatibility** to it too (restart Steam if it isn't listed). Normal and VR launches share one Wine prefix, and `install.sh` warns you when they don't match.
 
 ## Play
 
-Put your headset on, then run `tf2vr` in a terminal or pick **Titanfall 2 VR** in your app menu. It starts SteamVR and the EA app for you, and closes the EA app when you quit.
+Put your headset on, then run `tf2vr` in a terminal or pick **Titanfall 2 VR** in your app menu. It starts SteamVR and the EA app for you, and closes the EA app when you quit. Gamescope is used automatically when enabled and installed. To bypass it for one launch, run `tf2vr --no-gamescope`.
 
 > Steam's **Play** button always starts the normal, flat game. VR only starts through `tf2vr` or the Titanfall 2 VR menu entry.
 
@@ -44,7 +49,7 @@ For mod settings, controls and help with the mod itself, see [CircuitLord's Disc
 
 ```sh
 cd tf2vr-linux
-git pull
+git pull --ff-only
 ./install.sh
 ```
 
@@ -66,7 +71,7 @@ This does not require deleting your game, Proton prefix or campaign saves.
 
 ## Uninstall
 
-Run `./install.sh --uninstall`. Your VR campaign saves are kept. It also deletes `Proton-TF2VR` if an older version of these scripts made it, so switch Steam (Properties → Compatibility) or your launcher off that one first.
+Run `./install.sh --uninstall`. Your VR campaign saves are kept. Gamescope and the VC++ runtime are not removed. It also deletes `Proton-TF2VR` if an older version of these scripts made it, so switch Steam (Properties → Compatibility) or your launcher off that one first.
 
 ## Project history
 
@@ -83,7 +88,7 @@ Originally developed by Monkellie, the Linux installer and launcher are now inde
 
 - **Monkellie** for developing the original Linux installer and launcher.
 - **[a-Digi-a](https://github.com/a-Digi-a/tf2vr-linux)** for keeping the project publicly available after Monkellie's repository closed.
-- **[CircuitLord](https://github.com/CircuitLord/CircuitLordVRModInstaller)** for the Titanfall 2 VR mod and its installer (MIT). Everything here follows that installer.
+- **[CircuitLord](https://github.com/CircuitLord/CircuitLordVRModInstaller)** for the Titanfall 2 VR mod and its MIT-licensed installer. Everything here follows that installer.
 - **[polar421](https://github.com/polar421/Titanfall-2-VR-linux-fix)** for getting the mod running on Proton first, and for finding the cause of the old audio crash and the `mmdevapi.dll` fix.
 - **[Northstar](https://github.com/R2Northstar/Northstar)**, the mod loader the VR mod runs on.
 
