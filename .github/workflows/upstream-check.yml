@@ -1,0 +1,35 @@
+name: Installer validation
+
+on:
+  push:
+    paths:
+      - install.sh
+      - tf2vr
+      - .github/workflows/upstream-check.yml
+  pull_request:
+    paths:
+      - install.sh
+      - tf2vr
+      - .github/workflows/upstream-check.yml
+  schedule:
+    - cron: '25 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bash syntax
+        run: bash -n install.sh && bash -n tf2vr
+      - name: ShellCheck (advisory)
+        continue-on-error: true
+        run: shellcheck install.sh tf2vr
+      - name: Upstream PCVR metadata and package availability
+        run: bash install.sh --check-upstream
+      - name: Release catalogue
+        run: bash install.sh --list-versions
