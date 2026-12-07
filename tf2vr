@@ -10,11 +10,36 @@
 set -uo pipefail
 
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/tf2vr/paths.env"
+# Wrap the entire launcher before opening the log or starting Wine.
+# A separate guard prevents recursion; GAMESCOPE_WAYLAND_DISPLAY also
+# recognises launches already made inside Gamescope.
+GAMESCOPE_MODE=auto
+if [ -f "${CONF%/*}/gamescope" ]; then
+  read -r GAMESCOPE_MODE < "${CONF%/*}/gamescope" || true
+  case "$GAMESCOPE_MODE" in auto|on|off) ;; *) GAMESCOPE_MODE=auto ;; esac
+fi
+if [ "$GAMESCOPE_MODE" != off ] && [ "${TF2VR_GAMESCOPE_WRAPPED:-0}" != 1 ] && [ -z "${GAMESCOPE_WAYLAND_DISPLAY:-}" ]; then
+  if command -v gamescope >/dev/null 2>&1; then
+    export TF2VR_GAMESCOPE_WRAPPED=1
+    exec gamescope -W 1280 -H 720 -- "$(readlink -f "${BASH_SOURCE[0]}")" "$@"
+  elif [ "$GAMESCOPE_MODE" = on ]; then
+    echo "ERROR: Gamescope is enabled but missing. Install gamescope or rerun install.sh --no-gamescope." >&2
+    exit 1
+  else
+    echo "WARNING: Gamescope is recommended but not installed; launching without it." >&2
+  fi
+fi
+
 LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/tf2vr"
 mkdir -p "$LOG_DIR"
 LOG="$LOG_DIR/launch.log"
 exec > >(tee "$LOG") 2>&1
 LAUNCH_START=$(date +%s)
+if [ "${TF2VR_GAMESCOPE_WRAPPED:-0}" = 1 ] || [ -n "${GAMESCOPE_WAYLAND_DISPLAY:-}" ]; then
+  echo "Gamescope: active"
+else
+  echo "Gamescope: not active (mode: $GAMESCOPE_MODE)"
+fi
 
 PROTON_LOG_FILE=""
 if [ "${1:-}" = "--proton-log" ]; then
