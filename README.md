@@ -13,7 +13,7 @@ This independently maintained community project provides continued Linux and Pro
 - **Titanfall 2 on Steam**, or from the **EA app** run through Faugus, Heroic, Lutris or Bottles ([without Steam](docs/ADVANCED.md#without-steam-ea-app))
 - **Proton** with VR support: Proton Experimental, GE-Proton, Proton-CachyOS... The one you already run Titanfall 2 with is fine ([which ones](docs/COMPATIBILITY.md#which-proton-should-i-use)). If you have none, `install.sh` downloads GE-Proton itself.
 - A **VR runtime**: SteamVR (Settings → OpenXR → "Set SteamVR as OpenXR runtime"), or WiVRn / Monado without SteamVR ([what that needs](docs/COMPATIBILITY.md#can-i-play-without-steamvr))
-- **Gamescope (recommended):** prevents OpenXR backbuffer crashes on some systems. The launcher uses it automatically when installed. See [Gamescope setup](docs/TROUBLESHOOTING.md#wayland-and-gamescope).
+- **Gamescope (recommended):** prevents OpenXR backbuffer crashes on some systems. The installer offers to install it if missing. The launcher uses it by default when installed. See [Gamescope setup](docs/TROUBLESHOOTING.md#wayland-and-gamescope).
 - A few tools:
   - Arch, CachyOS, EndeavourOS: `sudo pacman -S --needed git curl python unzip cabextract`
   - Debian, Ubuntu: `sudo apt install git python3 curl unzip cabextract`
@@ -29,7 +29,7 @@ This independently maintained community project provides continued Linux and Pro
    cd tf2vr-linux
    ./install.sh
    ```
-   It checks your system first and tells you if anything is missing. Then it asks which mod version and which Proton to use. Enter keeps the Proton Steam runs Titanfall 2 with. The Gamescope option defaults to automatic and remembers your choice.
+   It checks your system first and tells you if anything is missing. Then it asks which mod version and which Proton to use. Enter keeps the Proton Steam runs Titanfall 2 with. Gamescope defaults to Enabled and remembers your choice on updates.
 3. **Keep Steam on the same Proton as VR.** If you picked a different one than Steam's, set **Titanfall 2 → Properties → Compatibility** to it too (restart Steam if it isn't listed). Normal and VR launches share one Wine prefix, and `install.sh` warns you when they don't match.
 
 ## Play
