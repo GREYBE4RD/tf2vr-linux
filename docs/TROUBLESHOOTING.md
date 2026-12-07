@@ -48,13 +48,13 @@ Gamescope is recommended. On Arch Linux with Sway, an AMD Radeon RX 9070 XT and 
 Titanfall2VR: game backbuffer differs from OpenXR startup dimensions
 ```
 
-Install Gamescope using your distribution's package manager. On Arch Linux:
+The installer offers to install Gamescope if it is missing, using pacman, apt-get or dnf when available. It asks before requesting administrator permissions. If installation fails or the offer is declined, mod installation continues without Gamescope. You can also install it manually. On Arch Linux:
 
 ```sh
 sudo pacman -S --needed gamescope
 ```
 
-By default, the launcher automatically uses Gamescope when available, with a 1280 x 720 desktop window. No internal resolution override is needed on the tested setup.
+Choose Enabled (recommended) or Disabled in the installer. Enabled uses Gamescope when available, with a 1280 x 720 desktop window. No internal resolution override is needed on the tested setup.
 
 The installer remembers your Gamescope preference across updates. To change it, run one of these commands from the installer directory:
 
@@ -62,7 +62,7 @@ The installer remembers your Gamescope preference across updates. To change it, 
 - `./install.sh --gamescope` (require Gamescope)
 - `./install.sh --no-gamescope` (disable Gamescope)
 
-If Gamescope is not installed, automatic mode warns and launches without it. Explicitly enabled mode reports an error instead.
+The interactive Enabled setting uses automatic mode. If Gamescope is not installed, it warns and launches without it, and uses Gamescope if it is installed later. The explicit `--gamescope` option requires Gamescope at launch when installation succeeded; if Gamescope cannot be installed during setup, the installer falls back to automatic mode.
 
 The manual workaround for older launchers is:
 
