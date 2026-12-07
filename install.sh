@@ -12,6 +12,9 @@
 #   ./install.sh --version 1.0.24   stay on one version (beta builds: beta-1.0.22)
 #   ./install.sh --list-versions    show verified PCVR versions
 #   ./install.sh --check-upstream   check upstream metadata and download URLs, without installing
+#   ./install.sh --gamescope        always use Gamescope (recommended)
+#   ./install.sh --no-gamescope     disable Gamescope
+#   ./install.sh --auto-gamescope   use Gamescope when installed (default)
 #
 # Proton: VR runs on the Proton Steam runs Titanfall 2 with (GE-Proton, Proton-CachyOS,
 # Experimental...). An interactive run lists the installed ones and asks (Enter keeps the current one).
@@ -58,6 +61,7 @@ OPT_GAME=""
 OPT_PREFIX=""
 OPT_PROTON=""
 OPT_VERSION=""
+OPT_GAMESCOPE=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --check)          MODE=check ;;
@@ -66,6 +70,9 @@ while [ $# -gt 0 ]; do
     --refresh-proton) REFRESH_PROTON=1 ;;
     --list-versions)  MODE=list ;;
     --check-upstream) MODE=upstream ;;
+    --gamescope)      OPT_GAMESCOPE=on ;;
+    --no-gamescope)   OPT_GAMESCOPE=off ;;
+    --auto-gamescope) OPT_GAMESCOPE=auto ;;
     --version)
       [ $# -ge 2 ] && [ -n "$2" ] || { echo "install.sh: --version needs latest, beta or a version number" >&2; exit 2; }
       OPT_VERSION=$2
@@ -694,6 +701,11 @@ preflight() {
 
   [ "$(uname -m)" = x86_64 ] || warn "This system is $(uname -m). These scripts run Proton's x86_64 Wine directly, which only works on x86_64 PCs (see \"Can I play on a Steam Frame or other ARM device?\" in docs/COMPATIBILITY.md)."
   host_libs
+  if command -v gamescope >/dev/null 2>&1; then
+    ok "Gamescope available (recommended for VR; enabled by default)"
+  else
+    warn "Gamescope is recommended to avoid OpenXR backbuffer crashes. Install it using your distribution package manager; see docs/TROUBLESHOOTING.md. VR can still launch without it."
+  fi
 
   if [ -n "${PULSE_SERVER:-}" ] || [ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/pulse/native" ]; then
     ok "PulseAudio-compatible sound server running"
@@ -1233,6 +1245,30 @@ PY
 }
 
 # ------------------------------------------------------------ launcher --
+# Store only the mode, independently of generated paths.env.
+choose_gamescope() {
+  local file="${CONF%/*}/gamescope" mode=auto reply
+  if [ -f "$file" ]; then
+    read -r mode < "$file" || true
+    case "$mode" in auto|on|off) ;; *) mode=auto ;; esac
+  fi
+  if [ -n "$OPT_GAMESCOPE" ]; then
+    mode=$OPT_GAMESCOPE
+  elif [ -t 0 ] && [ -t 1 ]; then
+    echo "Gamescope is recommended to prevent OpenXR backbuffer crashes."
+    read -r -p "Gamescope mode: auto (use when installed), on, or off [Enter = $mode]: " reply || reply=""
+    case "$reply" in
+      "") ;;
+      auto|on|off) mode=$reply ;;
+      *) die "invalid Gamescope mode: $reply (use auto, on or off)" ;;
+    esac
+  fi
+  if [ "$mode" = on ] && ! command -v gamescope >/dev/null 2>&1; then
+    die "Gamescope requested but not installed. Install it or use --auto-gamescope or --no-gamescope."
+  fi
+  GAMESCOPE_MODE=$mode
+}
+
 install_launcher() {
   echo
   echo "Launcher:"
@@ -1250,6 +1286,8 @@ install_launcher() {
     if [ "$GAME_SOURCE" = steam ]; then printf 'CONTENT_ID=%q\n' "$STEAM_OFFER"; else echo "CONTENT_ID="; fi
   } > "$CONF"
   ok "$CONF"
+  printf '%s\n' "$GAMESCOPE_MODE" > "${CONF%/*}/gamescope"
+  ok "Gamescope mode: $GAMESCOPE_MODE"
 
   local icon=applications-games
   [ -n "$(find "${XDG_DATA_HOME:-$HOME/.local/share}/icons" -name "steam_icon_$APPID.png" -print -quit 2>/dev/null)" ] && icon="steam_icon_$APPID"
@@ -1321,6 +1359,7 @@ case "$MODE" in
     [ "$fails" = 0 ] || die "fix the failed checks above first"
     choose_release
     choose_proton
+    choose_gamescope
     if pgrep -f '[\\/](Titanfall2|Titanfall2VRLauncher|EADesktop)\.exe' >/dev/null; then
       die "Titanfall 2 or the EA app is running - close them first"
     fi
