@@ -11,7 +11,7 @@
 | `install.sh` prints `FAIL` | Install what it names, then run `./install.sh` again. |
 | `invalid option name set: pipefail` or `$'\r': command not found` | The scripts got Windows line endings on the way to your PC. Run `sed -i 's/\r$//' install.sh tf2vr` in the tf2vr-linux folder, or download them again with `git clone`. |
 | The game says you're logged out of Origin, then quits | [Update](../README.md#update) to the latest scripts. If the EA app's window asks you to sign in, do. ([why](TECHNICAL.md#why-does-the-launcher-manage-the-ea-app)) |
-| Crash with code `0xC0000409` (3221226505) | Open `stderr.txt` in the newest `TF2VR/crashes/` folder. If it says `negotiation failed`, see the next row. If you chose an old mod version, try `./install.sh --version latest`: old versions crashed on audio under Wine. ([why](TECHNICAL.md#why-did-older-versions-need-a-patched-proton)) |
+| Crash with code `0xC0000409` (3221226505) | Open `stderr.txt` in the newest `TF2VR/crashes/` folder. If it reports a backbuffer mismatch, see [Gamescope](#wayland-and-gamescope). If it says `negotiation failed`, see the next row. If you chose an old mod version, try `./install.sh --version latest`: old versions crashed on audio under Wine. ([why](TECHNICAL.md#why-did-older-versions-need-a-patched-proton)) |
 | Crash with code `0xC0000409`, and `stderr.txt` says `negotiation failed with error -6` (WiVRn, Monado) | Proton's VR setup failed: no OpenVR bridge, or the VR runtime wasn't running with the headset connected when you launched. Install xrizer ([how](COMPATIBILITY.md#can-i-play-without-steamvr)), start WiVRn or Monado and connect the headset *before* `tf2vr`, then launch again. `launch.log` explains which part failed. When reporting it, attach `launch.log`, `~/.local/state/tf2vr/ea-app.log` and `~/.local/state/xrizer/xrizer.txt`. |
 | The right eye lags behind the left when you turn your head | Your Proton's DXVK has the bug that causes this. Run `./install.sh` and pick another Proton; it marks the affected ones. ([why](COMPATIBILITY.md#which-proton-should-i-use)) |
 | Crash in `MSVCP140.dll` right after the mod loads | Run `./install.sh` again. ([why](TECHNICAL.md#why-does-it-install-a-newer-vc-runtime)) |
@@ -42,13 +42,33 @@
 
 ## Wayland and Gamescope
 
-On an earlier version of the mod, an Arch Linux system with Sway, an AMD Radeon RX 9070 XT, two 1920 × 1080 monitors and SteamVR required Gamescope to avoid a startup crash associated with the OpenXR backbuffer size. Try the normal launcher first. If the same problem occurs, install Gamescope (on Arch: `sudo pacman -S --needed gamescope`) and try:
+Gamescope is recommended. On Arch Linux with Sway, an AMD Radeon RX 9070 XT and SteamVR streaming to a Steam Frame, PCVR mod 1.0.33 with Proton 11.0 crashes without Gamescope:
 
-```sh
-gamescope -w 2780 -h 2780 -W 1280 -H 720 -- tf2vr
+```text
+Titanfall2VR: game backbuffer differs from OpenXR startup dimensions
 ```
 
-The dimensions are from the tested configuration, not mandatory headset settings. This workaround has not been retested with the current installer.
+Install Gamescope using your distribution's package manager. On Arch Linux:
+
+```sh
+sudo pacman -S --needed gamescope
+```
+
+By default, the launcher automatically uses Gamescope when available, with a 1280 x 720 desktop window. No internal resolution override is needed on the tested setup.
+
+The installer remembers your Gamescope preference across updates. To change it, run one of these commands from the installer directory:
+
+- `./install.sh --auto-gamescope` (default: use Gamescope when installed)
+- `./install.sh --gamescope` (require Gamescope)
+- `./install.sh --no-gamescope` (disable Gamescope)
+
+If Gamescope is not installed, automatic mode warns and launches without it. Explicitly enabled mode reports an error instead.
+
+The manual workaround for older launchers is:
+
+```sh
+gamescope -W 1280 -H 720 -- tf2vr
+```
 
 ## What does `write dump: Invalid parameter` mean?
 
