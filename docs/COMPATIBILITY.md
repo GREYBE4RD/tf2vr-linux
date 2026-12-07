@@ -35,7 +35,7 @@ Not on the headset itself. A standalone Steam Frame is an ARM device, so it runs
 - **From an x86_64 Linux PC:** follow [Install](../README.md#install) on the PC and make SteamVR the active OpenXR runtime. Connect the headset to the PC's SteamVR through Steam's PC VR streaming (on the Frame, with its wireless adapter). Then start SteamVR on the PC and run `tf2vr`.
 - **From a Windows PC:** you don't need these scripts. Use [CircuitLord's official installer](https://github.com/CircuitLord/CircuitLordVRModInstaller), connect the headset to SteamVR, and press Play in the installer.
 
-PCVR streaming to a Steam Frame was successful on an earlier setup using Arch Linux, Sway, an AMD Radeon RX 9070 XT and SteamVR, with the Gamescope workaround described above. This is not a test of the current installer or standalone ARM support. Reports with current versions are welcome.
+PCVR streaming to a Steam Frame was tested with Arch Linux, Sway, an AMD Radeon RX 9070 XT, SteamVR, Proton 11.0 and PCVR mod 1.0.33. The [Gamescope workaround](TROUBLESHOOTING.md#wayland-and-gamescope) was required on this setup. This does not establish standalone ARM support.
 
 ## Can I play without SteamVR?
 
