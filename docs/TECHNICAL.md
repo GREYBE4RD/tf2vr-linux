@@ -12,10 +12,11 @@ It follows the official installer (`src/titanfall.rs`) step by step:
 
 On top of that, it:
 - installs Microsoft's current VC++ runtime into the Titanfall 2 prefix, if the one there is too old
+- offers to install Gamescope when missing and enables it by default when available; Gamescope wraps the launcher in a 1280 x 720 desktop window without overriding the internal resolution
 - adds the `tf2vr` command in `~/.local/bin` and the Titanfall 2 VR app-menu entry
 - adds `~/.local/share/tf2vr/discord-presence.py`, which the launcher uses to set your [Discord status](#why-does-discord-show-steamvr-instead-of-titanfall-2)
 
-`./install.sh --check` runs only the checks and changes nothing. When you update, it installs a new mod release if there is one (unless you [chose a version](ADVANCED.md#choose-a-version) to stay on), and removes files the old version used that the new one doesn't. `./install.sh --force` reinstalls from scratch.
+`./install.sh --check` runs only the checks and changes nothing. When you update, it installs a new mod release if there is one (unless you [chose a version](ADVANCED.md#choose-a-version) to stay on), and removes files the old version used that the new one doesn't. `./install.sh --force` reinstalls from scratch. `./install.sh --check-upstream` checks current PCVR metadata and download URLs without installing the mod. GitHub Actions checks Bash syntax, Gamescope selection and upstream availability.
 
 ## Why did older versions need a patched Proton?
 
