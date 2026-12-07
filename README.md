@@ -47,6 +47,22 @@ git pull
 ./install.sh
 ```
 
+### Migrate an existing clone
+
+If you previously cloned Monkellie's or a-Digi-a's repository, change the remote to this repository before updating. From your existing installer directory, run:
+
+```sh
+git remote set-url origin https://github.com/GREYBE4RD/tf2vr-linux.git && git pull --ff-only
+```
+
+If the pull succeeds, run `./install.sh`. If Git reports divergent history or conflicting local changes, keep the old directory and clone a fresh copy into a different directory:
+
+```sh
+git clone https://github.com/GREYBE4RD/tf2vr-linux.git tf2vr-linux-current && cd tf2vr-linux-current && ./install.sh
+```
+
+This does not require deleting your game, Proton prefix or campaign saves.
+
 ## Uninstall
 
 Run `./install.sh --uninstall`. Your VR campaign saves are kept. It also deletes `Proton-TF2VR` if an older version of these scripts made it, so switch Steam (Properties → Compatibility) or your launcher off that one first.
