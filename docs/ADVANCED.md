@@ -37,6 +37,10 @@ Without the question, e.g. from a script:
 
 Older stable versions are offered when they appear in the official PCVR changelog and remain available in the shared package archive. Current PCVR channels are read directly from the manifest. Archived packages without confirmed PCVR metadata are omitted because the archive also contains standalone Steam Frame builds.
 
+## Gamescope
+
+Gamescope is recommended and enabled by default when installed. The installer remembers your selection. Use `./install.sh --no-gamescope` to disable it persistently or `./install.sh --auto-gamescope` to restore the default. To bypass it for just one launch, use `tf2vr --no-gamescope`.
+
 ## Transfer an existing Windows VR campaign save
 
 With the game closed, back up the destination save before copying the Windows VR save.
