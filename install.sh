@@ -1288,15 +1288,20 @@ choose_gamescope() {
   else
     echo "  Installed: No"
     if [ "$mode" != off ] && [ -t 0 ] && [ -t 1 ]; then
-      read -r -p "  Install Gamescope now? [Y/n]: " reply || reply=n
-      case "$reply" in
-        ""|y|Y|yes|YES|Yes)
-          if install_gamescope && command -v gamescope >/dev/null 2>&1; then
-            echo "  Installed: Yes"
-          else
-            warn "Gamescope installation failed. Install it manually if needed."
-          fi ;;
-      esac
+      while true; do
+        read -r -p "  Install Gamescope now? [Y/n]: " reply || reply=n
+        case "${reply,,}" in
+          ""|y|yes)
+            if install_gamescope && command -v gamescope >/dev/null 2>&1; then
+              echo "  Installed: Yes"
+            else
+              warn "Gamescope installation failed. Install it manually if needed."
+            fi
+            break ;;
+          n|no) break ;;
+          *) echo "  Enter y or n." ;;
+        esac
+      done
     fi
   fi
 
@@ -1426,10 +1431,10 @@ case "$MODE" in
     [ "$fails" = 0 ] || die "fix the failed checks above first"
     choose_release
     choose_proton
-    choose_gamescope
     if pgrep -f '[\\/](Titanfall2|Titanfall2VRLauncher|EADesktop)\.exe' >/dev/null; then
       die "Titanfall 2 or the EA app is running - close them first"
     fi
+    choose_gamescope
     check_wine_runs
     ensure_pfx_layout
     ensure_vcredist
