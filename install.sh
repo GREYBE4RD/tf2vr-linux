@@ -1143,10 +1143,14 @@ choose_release() {
 }
 
 northstar_pin() {
-  local source
+  local source source_url api_url
   # Northstar is pinned in the official Rust installer's source at the manifest commit.
-  local source_url="$REPO_RAW/$COMMIT/src/titanfall.rs"
-  source=$(curl -fsSL --retry 3 --connect-timeout 15 --max-time 60 "$source_url") || die "couldn't read the official installer's Northstar pin at $source_url"
+  source_url="$REPO_RAW/$COMMIT/src/titanfall.rs"
+  if ! source=$(curl -fsSL --retry 3 --connect-timeout 15 --max-time 60 "$source_url"); then
+    echo "  GitHub raw source unavailable; trying the Contents API..."
+    api_url="https://api.github.com/repos/CircuitLord/CircuitLordVRModInstaller/contents/src/titanfall.rs?ref=$COMMIT"
+    source=$(curl -fsSL --retry 3 --connect-timeout 15 --max-time 60 -H 'Accept: application/vnd.github+json' "$api_url" | python3 -c 'import base64, json, sys; data = json.load(sys.stdin); sys.stdout.buffer.write(base64.b64decode("".join(data["content"].split()), validate=True)) if data.get("encoding") == "base64" else sys.exit("Unexpected GitHub API encoding")') || die "couldn't read the official installer's Northstar pin at $source_url (GitHub API fallback also failed)"
+  fi
   ns_version=$(sed -n 's/^[[:space:]]*pub const NORTHSTAR_VERSION: &str = "\([^"]*\)";.*/\1/p' <<<"$source")
   ns_url=$(sed -n 's/^[[:space:]]*pub const NORTHSTAR_URL: &str = "\([^"]*\)";.*/\1/p' <<<"$source")
   ns_sha=$(sed -n 's/^[[:space:]]*pub const NORTHSTAR_SHA256: &str = "\([^"]*\)";.*/\1/p' <<<"$source")
