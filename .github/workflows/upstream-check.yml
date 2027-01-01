@@ -10,12 +10,14 @@ on:
       - install.sh
       - tf2vr
       - tests/gamescope.sh
+      - tests/ea-silent.sh
       - .github/workflows/upstream-check.yml
   pull_request:
     paths:
       - install.sh
       - tf2vr
       - tests/gamescope.sh
+      - tests/ea-silent.sh
       - .github/workflows/upstream-check.yml
   schedule:
     - cron: '25 5 * * *'
@@ -34,6 +36,8 @@ jobs:
         run: bash -n install.sh && bash -n tf2vr
       - name: Gamescope selection and failure handling
         run: bash tests/gamescope.sh
+      - name: EA silent-mode flag
+        run: bash tests/ea-silent.sh
       - name: ShellCheck (advisory)
         continue-on-error: true
         run: shellcheck install.sh tf2vr

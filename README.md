@@ -43,6 +43,8 @@ Put your headset on, then run `tf2vr` in a terminal or pick **Titanfall 2 VR** i
 
 > Steam's **Play** button always starts the normal, flat game. VR only starts through `tf2vr` or the Titanfall 2 VR menu entry.
 
+If the EA app hangs and the game reports an Origin LSX timeout, try `tf2vr --ea-silent`. This starts the EA app with Steam's `-silent -mode=razor` options for that launch only. Sign in by launching Titanfall 2 normally first, since silent mode may hide EA sign-in or update screens. See [troubleshooting](docs/TROUBLESHOOTING.md#failed-to-initialize-origin-lsx-timeout).
+
 For mod settings, controls and help with the mod itself, see [CircuitLord's Discord](https://discord.gg/MTKwud2cCP).
 
 ## Update

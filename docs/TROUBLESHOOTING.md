@@ -11,6 +11,7 @@
 | `install.sh` prints `FAIL` | Install what it names, then run `./install.sh` again. |
 | `invalid option name set: pipefail` or `$'\r': command not found` | The scripts got Windows line endings on the way to your PC. Run `sed -i 's/\r$//' install.sh tf2vr` in the tf2vr-linux folder, or download them again with `git clone`. |
 | The game says you're logged out of Origin, then quits | [Update](../README.md#update) to the latest scripts. If the EA app's window asks you to sign in, do. ([why](TECHNICAL.md#why-does-the-launcher-manage-the-ea-app)) |
+| `Failed to Initialize Origin: The LSX server didn't respond within the set timeout` | If EA is already signed in, try `tf2vr --ea-silent` ([details](#failed-to-initialize-origin-lsx-timeout)). |
 | Crash with code `0xC0000409` (3221226505) | Open `stderr.txt` in the newest `TF2VR/crashes/` folder. If it reports a backbuffer mismatch, see [Gamescope](#wayland-and-gamescope). If it says `negotiation failed`, see the next row. If you chose an old mod version, try `./install.sh --version latest`: old versions crashed on audio under Wine. ([why](TECHNICAL.md#why-did-older-versions-need-a-patched-proton)) |
 | Crash with code `0xC0000409`, and `stderr.txt` says `negotiation failed with error -6` (WiVRn, Monado) | Proton's VR setup failed: no OpenVR bridge, or the VR runtime wasn't running with the headset connected when you launched. Install xrizer ([how](COMPATIBILITY.md#can-i-play-without-steamvr)), start WiVRn or Monado and connect the headset *before* `tf2vr`, then launch again. `launch.log` explains which part failed. When reporting it, attach `launch.log`, `~/.local/state/tf2vr/ea-app.log` and `~/.local/state/xrizer/xrizer.txt`. |
 | The right eye lags behind the left when you turn your head | Your Proton's DXVK has the bug that causes this. Run `./install.sh` and pick another Proton; it marks the affected ones. ([why](COMPATIBILITY.md#which-proton-should-i-use)) |
@@ -39,6 +40,18 @@
 - the newest folder in `Titanfall2/TF2VR/crashes/`
 
 `Titanfall2/` is `<Steam library>/steamapps/common/Titanfall2`, or the folder the EA app installed it to. For a Proton log as well, launch with `tf2vr --proton-log`; it's saved to `~/.local/state/tf2vr/steam-1237970.log`.
+
+## Failed to Initialize Origin: LSX timeout
+
+If Titanfall 2 opens on the desktop but reports an LSX server timeout, the EA app may be hanging while it handles the game's request. See [issue #2](https://github.com/GREYBE4RD/tf2vr-linux/issues/2) for a reported workaround.
+
+First, launch Titanfall 2 normally through Steam (or your usual EA game launcher), sign in to the EA app, then close the game. Try starting VR with:
+
+```sh
+tf2vr --ea-silent
+```
+
+This **opt-in** option starts `EADesktop.exe` with `-silent -mode=razor`, as Steam normally does. Without the flag, the launcher keeps starting the EA app in its normal windowed mode. Silent mode may hide sign-in and update prompts, so do not use it for initial EA app setup. If the EA app is already running, this flag cannot change its mode: close the EA app and try again. The workaround is user-reported, not yet verified on a fresh install.
 
 ## Wayland and Gamescope
 

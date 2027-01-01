@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Start Titanfall 2 VR (CircuitLord's TF2VR mod) through the Proton install.sh picked.
-# Usage: tf2vr [--no-gamescope] [--proton-log] [extra game args...]     e.g. tf2vr +map sp_crashsite
+# Usage: tf2vr [--no-gamescope] [--proton-log] [--ea-silent] [extra game args...]     e.g. tf2vr +map sp_crashsite
 #   --no-gamescope  bypass Gamescope for this launch only
 #   --proton-log   also save Proton's log (PROTON_LOG=1) to ~/.local/state/tf2vr/steam-1237970.log
+#   --ea-silent    start the EA app with Steam's silent-mode options (for LSX timeouts)
 #
 # Mirrors what CircuitLordVRModInstaller.exe does when you press Play on Windows:
 # crash_monitor.exe starts Titanfall2VRLauncher.exe (Northstar) with the TF2VR profile,
@@ -15,10 +16,12 @@ CONF="${XDG_CONFIG_HOME:-$HOME/.config}/tf2vr/paths.env"
 ORIGINAL_ARGS=("$@")
 BYPASS_GAMESCOPE=0
 ENABLE_PROTON_LOG=0
+EA_SILENT=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --no-gamescope) BYPASS_GAMESCOPE=1; shift ;;
     --proton-log) ENABLE_PROTON_LOG=1; shift ;;
+    --ea-silent) EA_SILENT=1; shift ;;
     --) shift; break ;;
     *) break ;;
   esac
@@ -291,6 +294,8 @@ ea_signed_in() {
   [ "$size" -ge "$ea_log_start" ] || ea_log_start=0
   grep -q onAuthSuccessUpdated < <(tail -c +$((ea_log_start + 1)) "$EA_DATA/Logs/EADesktop.log")
 }
+EA_ARGS=()
+[ "$EA_SILENT" != 1 ] || EA_ARGS=(-silent -mode=razor)
 EA_VR_LOG=""
 if ! ea_running; then
   # The EA app finds its background service through this file. A killed session leaves it behind,
@@ -298,10 +303,14 @@ if ! ea_running; then
   # signs in late, and the game, which checks the login once at startup, says you're logged out.
   rm -f "$EA_DATA/backgroundservice.ini"
   ea_log_start=$(stat -c %s "$EA_DATA/Logs/EADesktop.log" 2>/dev/null || echo 0)
-  echo "Starting the EA app..."
+  if [ "$EA_SILENT" = 1 ]; then
+    echo "Starting the EA app in Steam's silent mode..."
+  else
+    echo "Starting the EA app..."
+  fi
   EA_VR_LOG="$LOG_DIR/ea-app.log"
   env -u PROTON_LOG WINEDEBUG="${WINEDEBUG:--all},warn+steam,err+steam,+vrclient,+openxr" \
-    "$PROTON_BIN" run "$EA_EXE" >"$EA_VR_LOG" 2>&1 &
+    "$PROTON_BIN" run "$EA_EXE" "${EA_ARGS[@]}" >"$EA_VR_LOG" 2>&1 &
   for _ in $(seq 1 45); do ea_running && break; sleep 1; done
   if [ "$GAME_SOURCE" = steam ]; then
     ea_running || die "The EA app didn't start. Launch Titanfall 2 normally from Steam once to check you're signed in."
@@ -311,7 +320,13 @@ if ! ea_running; then
   signed_in=0
   for i in $(seq 1 180); do
     ea_signed_in && { signed_in=1; break; }
-    [ "$i" = 15 ] && echo "Waiting for the EA app to sign in - if its window asks, sign in there."
+    if [ "$i" = 15 ]; then
+      if [ "$EA_SILENT" = 1 ]; then
+        echo "Waiting for EA app sign-in in silent mode. If it cannot sign in, launch Titanfall 2 normally first."
+      else
+        echo "Waiting for the EA app to sign in - if its window asks, sign in there."
+      fi
+    fi
     sleep 1
   done
   if [ "$signed_in" = 1 ]; then
@@ -320,6 +335,8 @@ if ! ea_running; then
   else
     echo "WARNING: couldn't confirm the EA app signed in. If the game says you're logged out, sign in to the EA app and launch again."
   fi
+elif [ "$EA_SILENT" = 1 ]; then
+  echo "NOTE: EA app is already running; --ea-silent only applies when the launcher starts it."
 fi
 
 # Arguments from the mod's launch.json, filled in the way the Windows installer does
